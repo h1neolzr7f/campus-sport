@@ -1,0 +1,42 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${SPORT_DB_PASSWORD:-dev_change_me}
+      MYSQL_DATABASE: sport-manage
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - campus-sport-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sport-manage?serverTimezone=GMT%2b8&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${SPORT_DB_USER:-root}
+      SPRING_DATASOURCE_PASSWORD: ${SPORT_DB_PASSWORD:-dev_change_me}
+      SA_TOKEN_JWT_SECRET_KEY: ${SPORT_JWT_SECRET:-change-this-local-jwt-secret}
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:7000:80"
+
+volumes:
+  campus-sport-mysql:

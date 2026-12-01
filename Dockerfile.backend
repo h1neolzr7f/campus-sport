@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+
+FROM maven:3.9-eclipse-temurin-8 AS builder
+WORKDIR /src
+COPY pom.xml ./
+COPY admin/pom.xml ./admin/
+COPY admin/src ./admin/src
+RUN cp admin/src/main/resources/application.yml.example admin/src/main/resources/application.yml \
+ && mvn -B -DskipTests clean package
+
+FROM eclipse-temurin:8-jre-alpine
+WORKDIR /app
+RUN addgroup -S sport && adduser -S -G sport sport
+COPY --from=builder /src/admin/target/*.jar /app/app.jar
+USER sport
+EXPOSE 9090
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
